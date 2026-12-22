@@ -1,0 +1,51 @@
+import sys
+
+input = sys.stdin.readline
+
+n = int(input())
+coords = [tuple(map(int, input().split())) for _ in range(n)]
+c = list(map(int, input().split()))
+k = list(map(int, input().split()))
+
+# Сначала считаем, что в каждом городе можно построить станцию.
+# parent = -1 значит, что пока это выгоднее, чем тянуть провод.
+dist = c[:]
+parent = [-1] * n
+used = [False] * n
+stations = []
+roads = []
+answer = 0
+
+# Алгоритм Прима, только ребра заранее не создаем, чтобы не тратить память.
+for _ in range(n):
+    v = -1
+    for i in range(n):
+        if not used[i] and (v == -1 or dist[i] < dist[v]):
+            v = i
+
+    used[v] = True
+    answer += dist[v]
+
+    if parent[v] == -1:
+        stations.append(v + 1)
+    else:
+        roads.append((parent[v] + 1, v + 1))
+
+    x, y = coords[v]
+    for u in range(n):
+        if used[u]:
+            continue
+
+        # Проверяем, не дешевле ли провести электричество из города v.
+        x2, y2 = coords[u]
+        cost = (abs(x - x2) + abs(y - y2)) * (k[v] + k[u])
+        if cost < dist[u]:
+            dist[u] = cost
+            parent[u] = v
+
+print(answer)
+print(len(stations))
+print(*stations)
+print(len(roads))
+for u, v in roads:
+    print(u, v)
