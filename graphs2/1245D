@@ -3,44 +3,48 @@ import sys
 input = sys.stdin.readline
 
 n = int(input())
-coords = [tuple(map(int, input().split())) for _ in range(n)]
-c = list(map(int, input().split()))
-k = list(map(int, input().split()))
 
-# Сначала считаем, что в каждом городе можно построить станцию.
-# parent = -1 значит, что пока это выгоднее, чем тянуть провод.
-dist = c[:]
-parent = [-1] * n
-used = [False] * n
+# Нумеруем города с 1, как в условии. Вершина 0 фиктивная.
+coords = [(0, 0)]
+for _ in range(n):
+    x, y = map(int, input().split())
+    coords.append((x, y))
+
+c = [0] + list(map(int, input().split()))
+k = [0] + list(map(int, input().split()))
+
+# Ребро из вершины 0 в город i означает строительство станции за c[i].
+best = c[:]
+parent = [0] * (n + 1)
+remaining = list(range(1, n + 1))
+
 stations = []
 roads = []
 answer = 0
 
-# Алгоритм Прима, только ребра заранее не создаем, чтобы не тратить память.
-for _ in range(n):
-    v = -1
-    for i in range(n):
-        if not used[i] and (v == -1 or dist[i] < dist[v]):
-            v = i
+# Прим: каждый раз подключаем самый дешевый из оставшихся городов.
+while remaining:
+    v = min(remaining, key=lambda i: best[i])
+    remaining.remove(v)
+    answer += best[v]
 
-    used[v] = True
-    answer += dist[v]
-
-    if parent[v] == -1:
-        stations.append(v + 1)
+    if parent[v] == 0:
+        stations.append(v)
     else:
-        roads.append((parent[v] + 1, v + 1))
+        roads.append((parent[v], v))
 
-    x, y = coords[v]
-    for u in range(n):
-        if used[u]:
-            continue
+    x1, y1 = coords[v]
+    kv = k[v]
 
-        # Проверяем, не дешевле ли провести электричество из города v.
+    # Проверяем только те города, которые еще не подключили.
+    for u in remaining:
         x2, y2 = coords[u]
-        cost = (abs(x - x2) + abs(y - y2)) * (k[v] + k[u])
-        if cost < dist[u]:
-            dist[u] = cost
+        distance = abs(x1 - x2) + abs(y1 - y2)
+        cost = distance * (kv + k[u])
+
+        # Если провод дешевле предыдущего варианта, запоминаем его.
+        if cost < best[u]:
+            best[u] = cost
             parent[u] = v
 
 print(answer)
@@ -48,4 +52,4 @@ print(len(stations))
 print(*stations)
 print(len(roads))
 for u, v in roads:
-    print(u, v)
+
